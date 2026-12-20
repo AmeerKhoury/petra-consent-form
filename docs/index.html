@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Petra Tattoo Consent Form</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: auto;
+        padding: 20px;
+        font-size: 18px;
+      }
+      h1 {
+        margin-bottom: 0;
+      }
+      h2 {
+        margin-top: 28px;
+      }
+      label {
+        display: block;
+        margin: 12px 0 4px;
+      }
+      input[type="text"],
+      input[type="date"],
+      input[type="tel"],
+      input[type="email"],
+      input[type="number"],
+      textarea {
+        width: 100%;
+        padding: 10px;
+        font-size: 18px;
+        box-sizing: border-box;
+      }
+      .q {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #ddd;
+        padding: 10px 0;
+      }
+      .q span {
+        flex: 1;
+        padding-right: 12px;
+      }
+      .yn label {
+        display: inline;
+        margin-left: 10px;
+      }
+      canvas {
+        border: 2px solid #333;
+        width: 100%;
+        height: 160px;
+        touch-action: none;
+        background: #fff;
+      }
+      button {
+        padding: 12px 20px;
+        font-size: 18px;
+        margin-top: 8px;
+      }
+      #status {
+        font-weight: bold;
+      }
+      .ok {
+        color: #0a7a2f;
+      }
+      .err {
+        color: #b00020;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="lock" style="display: none">
+      <h1>Petra Tattoo</h1>
+      <p>Enter the device code to use this form.</p>
+      <input
+        type="password"
+        id="code_in"
+        autocomplete="off"
+        style="
+          width: 100%;
+          padding: 10px;
+          font-size: 18px;
+          box-sizing: border-box;
+        "
+      />
+      <button type="button" id="code_btn">Unlock</button>
+      <p id="lock_msg" class="err"></p>
+    </div>
+
+    <form id="f" autocomplete="off" style="display: none">
+      <h1>Petra Tattoo</h1>
+      <div>46550 Gratiot Ave, Chesterfield, MI 48051</div>
+
+      <h2>Studio use</h2>
+      <label
+        >Appointment date<input type="date" name="appointment_date"
+      /></label>
+      <label>Artist<input type="text" name="artist" /></label>
+      <label>Price<input type="text" name="price" /></label>
+      <label>Description of service<input type="text" name="service" /></label>
+      <label>Deposit<input type="text" name="deposit" /></label>
+      <label>Balance<input type="text" name="balance" /></label>
+
+      <h2>Please print the following information</h2>
+      <label>Name<input type="text" name="name" required /></label>
+      <label>Address<input type="text" name="address" required /></label>
+      <label
+        >Date of birth<input type="date" name="dob" id="dob" required
+      /></label>
+      <label>Age<input type="number" name="age" id="age" readonly /></label>
+      <label>Phone<input type="tel" name="phone" required /></label>
+      <label>Email<input type="email" name="email" /></label>
+      <div class="q">
+        <span>May we contact you?</span
+        ><span class="yn"
+          ><label
+            ><input
+              type="radio"
+              name="may_contact"
+              value="Y"
+              required
+            />Y</label
+          ><label
+            ><input type="radio" name="may_contact" value="N" />N</label
+          ></span
+        >
+      </div>
+
+      <h2>Please answer the following questions</h2>
+      <div id="questions"></div>
+      <div id="details_box" style="display: none">
+        <label
+          >Please give details for your Yes answers<textarea
+            name="medical_details"
+            id="medical_details"
+            rows="3"
+          ></textarea>
+        </label>
+      </div>
+
+      <div id="legal">
+        <h2>Colors used</h2>
+        <p><b>Eternal Ink ONLY used at Petra Tattoo.</b></p>
+        <p>
+          Body art involves the introduction of ink/dye/pigment into the skin or
+          the puncturing of skin to create an opening to insert jewelry. Body
+          art should be considered permanent.
+        </p>
+        <p>
+          Removal of tattoos and permanent cosmetics requires a medical
+          procedure that can be costly, may result in scarring and likely will
+          not restore the skin to its original appearance.
+        </p>
+        <p>Possible side effects of body art include:</p>
+        <ul>
+          <li>hypertrophic (red, raised) scarring</li>
+          <li>adverse reaction to ink/dye/pigment or jewelry</li>
+          <li>change in color of ink/dye/pigment over time</li>
+          <li>
+            decrease ability of physician to recognize skin melanoma in areas
+            concealed by tattoos
+          </li>
+          <li>nerve damage</li>
+          <li>receding gums or tooth enamel wear from oral piercing</li>
+          <li>torn tissue or keloid (overgrowth of tissue) formation</li>
+        </ul>
+        <p>
+          Complaints regarding non-compliance with applicable state and local
+          regulations as they pertain to body art facilities can be made to the
+          Macomb County Health Dept. 586-469-5236
+        </p>
+
+        <h2>Release</h2>
+        <div style="font-size: 15px">
+          <p>
+            If I have a heart condition, diabetes, epilepsy, hemophilia, HIV,
+            AIDS, hepatitis, or any other conditions, or if I am under the
+            influence of ANY type of medication, my tattoo artist/piercer has
+            been informed and a note concerning this condition is attached to
+            this release form. I do not have any mental, physical, or medical
+            impairment or disability that may affect my wellbeing as a direct or
+            indirect result of my decision to get a tattoo or piercing.
+          </p>
+          <p>
+            I hereby release Petra Tattoo, any and all persons representing
+            Petra Tattoo from any and all responsibility and/or consequences
+            that may result from my decision to have tattoo or piercing related
+            work done at Petra Tattoo. I understand that I am agreeing to
+            purposefully create an open wound on my body. I understand that any
+            open wound may become infected and may require antibiotics as
+            treatment if not cared for properly. I understand Petra Tattoo can
+            not be held responsible for my tattoo or piercing once I leave the
+            premises. I understand that I am responsible for the payment of any
+            and all medical bills that may be a result of my decision to get a
+            tattoo or piercing, and that Petra Tattoo, its owners, employees,
+            and agents may not be held responsible for any medical bills
+            sustained as a result of my decision of being tattooed or pierced
+            today.
+          </p>
+          <p>
+            I understand that Petra Tattoo only uses new and sterile needles for
+            tattoos and/or piercing customer, that all piercing jewelry used in
+            initial piercing is sterilized upon receipt from the manufacturer. I
+            understand that I may faint or pass out during getting a tattoo or
+            piercing. I understand and accept this risk as well as any and all
+            consequences or medical bills associated with this. I understand
+            there is a possibility of allergic reactions to inks, soap, latex,
+            and/or other materials used in the tattoo or piercing process. I
+            agree to pay for any and all medical bills associated with any
+            tattoo and piercing. I understand that if I am pregnant or nursing
+            it may affect the healing process of the tattoo and/or piercing I am
+            about to receive. I hold Petra Tattoo harmless for any liability as
+            well as any and all medical bills during this procedure. I
+            understand that a tattoo is permanent (meaning forever) each artist,
+            as an individual has their own interpretation of the artwork that I
+            have chosen to have put on my body. I understand that when I leave
+            here today that it is my responsibility to follow aftercare
+            instructions and oversee the healing process of my tattoo and/or
+            piercing. Any touch up work due my negligence will be done at my own
+            expense. I understand that the color and tone of my skin will affect
+            the final result of my tattoo. In addition frequent tanning and
+            sunlight may affect my tattoo. I understand that the procedure
+            involves groups of needles penetrating my skin at a high rate of
+            speed and leaves permanent ink, (specifically formulated for use in
+            tattoo) in holes created by said needles.
+          </p>
+          <p>
+            I understand that the responsibility for the healing process of any
+            piercing that I receive is solely my own. I agree to follow all
+            instruction concerning the care of piercing.
+          </p>
+          <p>
+            I understand that I am allowed to donate blood during the standard
+            referral period, if I present a copy of the record required by the
+            state of Michigan to the blood donor facility.
+          </p>
+          <p>
+            I have read and understand each of the above statements. All
+            information given by me is true and accurate. I am at least eighteen
+            years of age or older. If I am under the age of eighteen, I
+            accompanied by my parents, legal guardian, or custodian and they are
+            signing this document as permission for me to get a tattoo or body
+            piercing.
+          </p>
+        </div>
+      </div>
+
+      <label
+        ><input type="checkbox" id="agree" required /> I have read and
+        understand each of the above statements.</label
+      >
+
+      <h2>ID photo</h2>
+      <label
+        >Take a photo of the customer ID
+        <input type="file" id="idphoto" accept="image/*" capture="environment"
+      /></label>
+      <img
+        id="idpreview"
+        style="max-width: 100%; margin-top: 8px; display: none"
+      />
+
+      <h2>Customer signature</h2>
+      <canvas id="sig1"></canvas>
+      <button type="button" onclick="clearPad('sig1')">Clear</button>
+      <label
+        >Date<input type="date" name="sign_date" id="sign_date" required
+      /></label>
+
+      <div id="guardian" style="display: none">
+        <h2>Parent or Guardian (under eighteen only)</h2>
+        <p id="guardian_text" style="font-size: 15px">
+          I am the legal parent, guardian, or custodian of the minor child and I
+          am authorizing him or her to receive a tattoo or body piercing from
+          Petra Tattoo. I have read all the above information and I am
+          responsible for any and all consequences that might result from my
+          decision to allow the above minor child have a tattoo or body piercing
+          related work by Petra Tattoo. I verify that the above minor child has
+          no communicable diseases, allergies, blood diseases and/or infections.
+          I hereby agree to the conditions of this form.
+        </p>
+        <label
+          >Guardian name<input
+            type="text"
+            name="guardian_name"
+            id="guardian_name"
+        /></label>
+
+        <label
+          >Take a photo of the parent or guardian ID
+          <input
+            type="file"
+            id="guardian_id"
+            accept="image/*"
+            capture="environment"
+        /></label>
+        <img
+          id="gid_preview"
+          style="max-width: 100%; margin-top: 8px; display: none"
+        />
+
+        <label
+          >Take a photo of the birth certificate of the minor
+          <input
+            type="file"
+            id="birth_cert"
+            accept="image/*"
+            capture="environment"
+        /></label>
+        <img
+          id="bc_preview"
+          style="max-width: 100%; margin-top: 8px; display: none"
+        />
+
+        <canvas id="sig2"></canvas>
+        <button type="button" onclick="clearPad('sig2')">Clear</button>
+        <label
+          >Date<input type="date" name="guardian_date" id="guardian_date"
+        /></label>
+      </div>
+
+      <button
+        type="submit"
+        id="submitBtn"
+        style="width: 100%; background: #111; color: #fff; margin-top: 24px"
+      >
+        Submit form
+      </button>
+      <p id="status"></p>
+      <button type="button" id="dl" style="display: none">
+        Download PDF copy
+      </button>
+      <p style="margin-top: 40px; font-size: 13px">
+        <a href="#" id="lockLink" style="color: #888">Lock this device</a>
+      </p>
+    </form>
+
+    <script src="config.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const QUESTIONS = [
+        "Have you ever been tattooed or pierced at this location before today?",
+        "Are you HIV positive?",
+        "Are you pregnant and/or breast feeding?",
+        "Do you have a heart condition or eye disease?",
+        "Do you have epilepsy, seizures, fainting, or narcolepsy?",
+        "Do you have or have you ever had hepatitis, diabetes, or jaundice?",
+        "Do you have hemophilia or excessive bleeding?",
+        "Are you under the influence of any drugs or alcohol?",
+        "Do you have skin disease, lesions, or sensitivities to soaps or disinfectants?",
+        "Do you have allergies or reactions to latex, pigments, dyes, or metals?",
+        "Do you take anticoagulants or blood thinners?",
+        "Any condition which may affect blood circulation or ability to fight infection?",
+        "A medical condition that would susceptibility to infection or impair healing?",
+        "Have you been in contact with anyone who has/or is supposed of having Covid-19?",
+        "Do you currently have a shortness of breath?",
+        "Have you had a fever in the past 24HRS?",
+        "Did you receive a copy of the disclosure statement and aftercare instructions?",
+      ];
+      // questions 2 to 16 are the medical ones
+      const medIdx = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+      QUESTIONS.forEach((t, i) => {
+        $("questions").insertAdjacentHTML(
+          "beforeend",
+          `<div class='q'><span>${t}</span><span class='yn'><label><input type='radio' name='q${i + 1}' value='Y' required>Y</label><label><input type='radio' name='q${i + 1}' value='N'>N</label></span></div>`,
+        );
+      });
+      $("questions").addEventListener("change", () => {
+        const any = medIdx.some((n) => {
+          const r = document.querySelector(`input[name=q${n}]:checked`);
+          return r && r.value === "Y";
+        });
+        $("details_box").style.display = any ? "block" : "none";
+        $("medical_details").required = any;
+      });
+
+      function today() {
+        const d = new Date();
+        return (
+          d.getFullYear() +
+          "-" +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(d.getDate()).padStart(2, "0")
+        );
+      }
+
+      // device code: typed once by the studio, kept in this browser only
+      const store = {
+        get() {
+          try {
+            return localStorage.getItem("petra_code") || "";
+          } catch (e) {
+            return "";
+          }
+        },
+        set(v) {
+          try {
+            localStorage.setItem("petra_code", v);
+          } catch (e) {}
+        },
+        clear() {
+          try {
+            localStorage.removeItem("petra_code");
+          } catch (e) {}
+        },
+      };
+      let CODE = store.get();
+
+      async function call(payload) {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        });
+        return res.json();
+      }
+
+      const pads = {};
+      function setupPad(id) {
+        const c = $(id),
+          ctx = c.getContext("2d");
+        const r = c.getBoundingClientRect();
+        c.width = r.width * 2;
+        c.height = r.height * 2;
+        ctx.scale(2, 2);
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = "round";
+        let down = false,
+          used = false;
+        const pos = (e) => {
+          const b = c.getBoundingClientRect();
+          return [e.clientX - b.left, e.clientY - b.top];
+        };
+        c.addEventListener("pointerdown", (e) => {
+          down = true;
+          used = true;
+          ctx.beginPath();
+          ctx.moveTo(...pos(e));
+          e.preventDefault();
+        });
+        c.addEventListener("pointermove", (e) => {
+          if (down) {
+            ctx.lineTo(...pos(e));
+            ctx.stroke();
+          }
+        });
+        ["pointerup", "pointerleave", "pointercancel"].forEach((t) =>
+          c.addEventListener(t, () => (down = false)),
+        );
+        pads[id] = {
+          c,
+          isEmpty: () => !used,
+          clear: () => {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, c.width, c.height);
+            ctx.restore();
+            used = false;
+          },
+        };
+      }
+      function clearPad(id) {
+        if (pads[id]) pads[id].clear();
+      }
+
+      // photos are shrunk once when chosen and kept here until submit
+      const shots = {};
+      function shrink(file) {
+        return new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => {
+            const s = Math.min(1, 1600 / img.width),
+              c = document.createElement("canvas");
+            c.width = img.width * s;
+            c.height = img.height * s;
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(img.src);
+            res(c.toDataURL("image/jpeg", 0.8));
+          };
+          img.onerror = () => rej(new Error("Could not read the photo"));
+          img.src = URL.createObjectURL(file);
+        });
+      }
+      function bindShot(inputId, imgId, key) {
+        $(inputId).addEventListener("change", async (e) => {
+          const p = $(imgId),
+            f = e.target.files[0];
+          delete shots[key];
+          if (!f) {
+            p.style.display = "none";
+            return;
+          }
+          try {
+            shots[key] = await shrink(f);
+            p.src = shots[key];
+            p.style.display = "block";
+          } catch (err) {
+            p.style.display = "none";
+            alert(err.message);
+          }
+        });
+      }
+      bindShot("idphoto", "idpreview", "id");
+      bindShot("guardian_id", "gid_preview", "gid");
+      bindShot("birth_cert", "bc_preview", "bc");
+
+      let isMinor = false;
+      function ageFrom(dob) {
+        const [y, m, d] = dob.split("-").map(Number);
+        const n = new Date();
+        let a = n.getFullYear() - y;
+        if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d))
+          a--;
+        return a;
+      }
+      function setMinor(m) {
+        isMinor = m;
+        $("guardian").style.display = m ? "block" : "none";
+        $("guardian_name").required = m;
+        $("guardian_date").required = m;
+        if (m) {
+          if (!pads.sig2) setupPad("sig2");
+          if (!$("guardian_date").value) $("guardian_date").value = today();
+        } else {
+          clearPad("sig2");
+          delete shots.gid;
+          delete shots.bc;
+          ["guardian_id", "birth_cert"].forEach((id) => {
+            $(id).value = "";
+          });
+          ["gid_preview", "bc_preview"].forEach((id) => {
+            $(id).style.display = "none";
+          });
+        }
+      }
+      $("dob").addEventListener("change", () => {
+        const v = $("dob").value;
+        if (!v) {
+          $("age").value = "";
+          setMinor(false);
+          return;
+        }
+        const a = ageFrom(v);
+        $("age").value = a;
+        setMinor(a < 18);
+      });
+
+      // the PDF download button must not stay visible for the next customer
+      let lastPdf = null,
+        dlTimer;
+      function hideDl() {
+        lastPdf = null;
+        $("dl").style.display = "none";
+        clearTimeout(dlTimer);
+      }
+      function showDl() {
+        $("dl").style.display = "inline-block";
+        clearTimeout(dlTimer);
+        dlTimer = setTimeout(() => {
+          hideDl();
+          $("status").textContent = "";
+        }, 60000);
+      }
+      $("f").addEventListener("input", () => {
+        hideDl();
+        $("status").textContent = "";
+      });
+      $("dl").addEventListener("click", () => {
+        if (!lastPdf) return;
+        const bytes = Uint8Array.from(atob(lastPdf.pdf), (ch) =>
+          ch.charCodeAt(0),
+        );
+        const url = URL.createObjectURL(
+          new Blob([bytes], { type: "application/pdf" }),
+        );
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = lastPdf.pdfName || "form.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      });
+
+      function resetForm() {
+        $("f").reset();
+        Object.values(pads).forEach((p) => p.clear());
+        Object.keys(shots).forEach((k) => delete shots[k]);
+        ["idpreview", "gid_preview", "bc_preview"].forEach((id) => {
+          $(id).style.display = "none";
+          $(id).removeAttribute("src");
+        });
+        setMinor(false);
+        $("details_box").style.display = "none";
+        $("medical_details").required = false;
+        $("sign_date").value = today();
+      }
+
+      function showLock(msg) {
+        hideDl();
+        $("f").style.display = "none";
+        $("lock").style.display = "block";
+        $("lock_msg").textContent = msg || "";
+        $("code_in").value = "";
+      }
+      function showForm() {
+        $("lock").style.display = "none";
+        $("f").style.display = "block";
+        if (!pads.sig1) setupPad("sig1");
+        $("sign_date").value = today();
+      }
+
+      $("code_btn").addEventListener("click", async () => {
+        const v = $("code_in").value.trim();
+        if (!v) return;
+        $("lock_msg").textContent = "Checking...";
+        try {
+          const o = await call({ action: "check", secret: v });
+          if (!o.ok) throw new Error("bad code");
+          CODE = v;
+          store.set(v);
+          showForm();
+        } catch (err) {
+          $("lock_msg").textContent = "Wrong code or no connection.";
+        }
+      });
+      $("code_in").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          $("code_btn").click();
+        }
+      });
+      $("lockLink").addEventListener("click", (e) => {
+        e.preventDefault();
+        store.clear();
+        CODE = "";
+        resetForm();
+        showLock("");
+      });
+
+      $("f").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const st = $("status"),
+          btn = $("submitBtn");
+        st.className = "";
+        if (pads.sig1.isEmpty()) {
+          alert("Customer signature is required");
+          return;
+        }
+        if (!shots.id) {
+          alert("ID photo is required");
+          return;
+        }
+        if (isMinor && pads.sig2.isEmpty()) {
+          alert("Parent or guardian signature is required");
+          return;
+        }
+        if (isMinor && (!shots.gid || !shots.bc)) {
+          alert("Parent or guardian ID and the birth certificate are required");
+          return;
+        }
+        btn.disabled = true;
+        st.textContent = "Saving, please wait...";
+        try {
+          const fd = Object.fromEntries(new FormData(e.target).entries());
+          const data = { secret: CODE };
+          [
+            "appointment_date",
+            "artist",
+            "price",
+            "service",
+            "deposit",
+            "balance",
+            "name",
+            "address",
+            "dob",
+            "age",
+            "phone",
+            "email",
+            "may_contact",
+            "sign_date",
+            "guardian_name",
+            "guardian_date",
+            "medical_details",
+          ].forEach((k) => {
+            data[k] = fd[k] || "";
+          });
+          data.questions = QUESTIONS.map(
+            (q, i) => q + " " + (fd["q" + (i + 1)] || ""),
+          );
+          data.flagged = medIdx
+            .filter((n) => fd["q" + n] === "Y")
+            .map((n) => QUESTIONS[n - 1]);
+          data.legal_text = $("legal").innerText;
+          data.signature = pads.sig1.c.toDataURL("image/png");
+          data.id_photo = shots.id;
+          if (isMinor) {
+            data.guardian_text = $("guardian_text").innerText;
+            data.guardian_signature = pads.sig2.c.toDataURL("image/png");
+            data.guardian_id = shots.gid;
+            data.birth_cert = shots.bc;
+          }
+          const out = await call(data);
+          if (!out.ok) throw new Error(out.error || "save failed");
+          lastPdf = out;
+          resetForm();
+          st.className = "ok";
+          st.textContent = "Saved. Thank you!";
+          showDl();
+        } catch (err) {
+          if (err.message === "unauthorized") {
+            store.clear();
+            CODE = "";
+            showLock("The device code is no longer valid. Enter it again.");
+          } else {
+            st.className = "err";
+            st.textContent =
+              "NOT saved (" +
+              err.message +
+              "). Check the connection and try again. If it keeps failing, check the Drive folder before sending again.";
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      if (CODE) showForm();
+      else showLock("");
+    </script>
+  </body>
+</html>
