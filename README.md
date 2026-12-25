@@ -1,6 +1,6 @@
 # Petra Tattoo digital consent form
 
-Digital version of the studio's paper consent form, filled in on one iPad. Customers sign with a finger and the ID photos, answers and a PDF are saved to the studio's Google Drive.
+Digital version of the studio's paper consent form, filled in on one iPad. Customers sign with a finger and one PDF per customer (answers, signatures and photos) is saved to the studio's Google Drive, with a row in the Petra Tattoo Log sheet. The wording follows the paper form.
 
 ```
 docs/          the website (published with GitHub Pages)
@@ -8,6 +8,7 @@ apps-script/   Code.gs, the Google Apps Script that saves to Drive
 ```
 
 ## 1. Google side (use the studio owner's Google account)
+
 1. Go to script.google.com, New project, name it Petra Tattoo.
 2. Replace the code with `apps-script/Code.gs`, save.
 3. Project Settings (gear), Script Properties, Add: name `DEVICE_CODE`, value a long random code (16+ characters). Keep a copy somewhere safe.
@@ -18,6 +19,7 @@ apps-script/   Code.gs, the Google Apps Script that saves to Drive
 After any later change to Code.gs: Deploy, Manage deployments, pencil, Version: New version, Deploy. The URL stays the same.
 
 ## 2. Website
+
 1. Put the `/exec` URL in `docs/config.js`.
 2. Create a public GitHub repository, push this project:
    ```
@@ -33,22 +35,25 @@ After any later change to Code.gs: Deploy, Manage deployments, pencil, Version: 
 GitHub Pages on the free plan needs a public repository. There are no secrets in this repo: the device code lives only in Script Properties. Never commit customer data (the `.gitignore` blocks pdf and image files).
 
 ## 3. The iPad
+
 1. Open the site in Safari and type the device code once.
 2. Share, Add to Home Screen, and always open it from the icon.
 3. Optional: Settings, Accessibility, Guided Access, to lock the iPad on the form.
 4. Moving the site to a new address means typing the code again and re-adding the icon.
 
 ## Test before going live
+
 - Wrong code is rejected, right code opens the form.
-- Adult: saved folder has the ID photo, signature and PDF, and a row in the Petra Tattoo Log sheet.
-- Under 18: guardian ID, birth certificate and guardian signature are required, and all of them reach the folder.
-- A Yes answer on a medical question makes the details box required.
+- Adult: one PDF appears in Petra Tattoo Forms, with a row in the sheet linking to it.
+- Under 18: guardian name, signature, ID and birth certificate are required, and all of them appear in the PDF.
 - Airplane mode shows NOT saved and keeps what was typed.
-- Double tap on Submit creates one folder.
+- Double tap on Submit creates one PDF.
 - Changing DEVICE_CODE in the script locks the iPad again on the next Submit.
 
 ## Handover checklist
+
 - Everything lives under the owner's accounts: Google (script, Drive), GitHub, and the Pages site.
 - 2-step verification and a recovery phone or email on the owner's Google account.
-- Delete test folders and the test log sheet before going live.
+- Delete test PDFs and the test log sheet before going live.
+- Sign in to the owner's account now and then and watch the storage: Google may remove data from accounts left inactive or over quota for two years.
 - Keep a second copy of this repository outside GitHub.
