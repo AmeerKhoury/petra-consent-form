@@ -44,10 +44,11 @@ GitHub Pages on the free plan needs a public repository. There are no secrets in
 ## Test before going live
 
 - Wrong code is rejected, right code opens the form.
-- Adult: one PDF appears in Petra Tattoo Forms, with a row in the sheet linking to it.
+- Adult: one PDF appears in its own folder inside Petra Tattoo Forms, with a row in the sheet linking to it.
 - Under 18: guardian name, signature, ID and birth certificate are required, and all of them appear in the PDF.
 - Airplane mode shows NOT saved and keeps what was typed.
 - Double tap on Submit creates one PDF.
+- Sending again after a lost connection does not save the same form twice.
 - Changing DEVICE_CODE in the script locks the iPad again on the next Submit.
 
 ## Handover checklist

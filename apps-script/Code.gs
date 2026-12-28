@@ -73,10 +73,12 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
+    d.name = String(d.name || "").trim();
     if (!d.name || !d.dob || !d.id_photo || !d.signature)
       return out_({ ok: false, error: "missing data" });
     var age = ageFrom_(d.dob);
-    if (isNaN(age)) return out_({ ok: false, error: "bad date of birth" });
+    if (isNaN(age) || age < 0 || age > 120)
+      return out_({ ok: false, error: "bad date of birth" });
     d.age = age;
     var minor = age < 18;
     if (
@@ -87,6 +89,8 @@ function doPost(e) {
         !d.birth_cert)
     )
       return out_({ ok: false, error: "missing guardian documents" });
+    var again = findSent_(d.submission_id);
+    if (again) return again;
     var b = {
       id: blob_(d.id_photo, "id"),
       sig: blob_(d.signature, "signature"),
@@ -104,11 +108,13 @@ function doPost(e) {
     var name =
       String(d.name).replace(/[/]/g, "-").slice(0, 60) + " " + stamp + ".pdf";
     var pdf = makePdf_(d, b, name);
-    var file = getRoot_().createFile(pdf);
+    var folder = getRoot_().createFolder(name.replace(/[.]pdf$/, ""));
+    var saved = folder.createFile(pdf);
+    remember_(d.submission_id, saved.getId());
     // the PDF is already saved, so a sheet problem must not look like a failed save
     var logged = true;
     try {
-      log_(d, file);
+      log_(d, folder);
     } catch (x) {
       logged = false;
       console.error(x);
@@ -125,6 +131,51 @@ function doPost(e) {
     try {
       lock.releaseLock();
     } catch (x) {}
+  }
+}
+
+// the last saved forms, so one sent again after a lost connection is not saved twice
+function sent_() {
+  try {
+    return (
+      JSON.parse(
+        PropertiesService.getScriptProperties().getProperty("RECENT"),
+      ) || []
+    );
+  } catch (x) {
+    return [];
+  }
+}
+function remember_(id, fileId) {
+  if (!id) return;
+  // the PDF is already saved, so a problem here must not look like a failed save
+  try {
+    var list = sent_();
+    list.push([String(id).slice(0, 40), fileId]);
+    PropertiesService.getScriptProperties().setProperty(
+      "RECENT",
+      JSON.stringify(list.slice(-50)),
+    );
+  } catch (x) {
+    console.error(x);
+  }
+}
+function findSent_(id) {
+  if (!id) return null;
+  var hit = sent_().filter(function (r) {
+    return r[0] === String(id).slice(0, 40);
+  })[0];
+  if (!hit) return null;
+  try {
+    var f = DriveApp.getFileById(hit[1]);
+    if (f.isTrashed()) return null;
+    return out_({
+      ok: true,
+      pdfName: f.getName(),
+      pdf: Utilities.base64Encode(f.getBlob().getBytes()),
+    });
+  } catch (x) {
+    return null;
   }
 }
 
@@ -265,17 +316,13 @@ function makePdf_(d, b, name) {
         p.editAsText().setUnderline(m[0], m[1], true);
       });
     }
-    function yn(v, gap) {
-      return (
-        (gap === undefined ? " " : gap) +
-        "Y" +
-        (v === "Y" ? "_X_" : "___") +
-        " N" +
-        (v === "N" ? "_X_" : "___")
-      );
+    function qa(q, v, size, font) {
+      var p = add(v ? q + " " + v : q, size, font);
+      if (v) p.editAsText().setBold(q.length + 1, q.length + v.length, true);
     }
     function sign(img, date) {
       var p = add("X ", 12, "Georgia");
+      p.setSpacingBefore(14).setSpacingAfter(14);
       if (img) fit_(p.appendInlineImage(img), 190, 45);
       else p.appendText("____________________________");
       p.appendText("   DATE " + (us_(date) || "______________________"));
@@ -308,7 +355,7 @@ function makePdf_(d, b, name) {
       "Times New Roman",
     );
     line(["Phone", [d.phone], "  Email", [d.email]], 15, "Times New Roman");
-    add("May we contact you?" + yn(d.may_contact), 15, "Times New Roman");
+    qa("May we contact you?", d.may_contact, 15, "Times New Roman");
     add(" ", 8);
     add("PLEASE ANSWER THE FOLLOWING QUESTIONS", 11, "Georgia", true);
     add(" ", 8);
@@ -316,11 +363,7 @@ function makePdf_(d, b, name) {
       q = String(q);
       var a = / [YN]$/.test(q) ? q.slice(-1) : "";
       var text = q.replace(/ [YN]?$/, "");
-      add(
-        text +
-          yn(a, i === 8 || i === 14 || i === 15 ? (i === 8 ? "" : " ") : " "),
-        10,
-      );
+      qa(text, a, 10);
     });
     add(" ", 8);
     add("COLORS USED", 11, "Georgia", true);
@@ -329,7 +372,7 @@ function makePdf_(d, b, name) {
     });
     body.appendPageBreak();
     T.bullets.forEach(function (t) {
-      add(t, 10.5);
+      add(t, 10);
     });
     add(" ", 10);
     T.release.forEach(function (t) {
@@ -351,8 +394,9 @@ function makePdf_(d, b, name) {
       ["Birth certificate", b.birth],
     ].forEach(function (x) {
       if (!x[1]) return;
-      add(x[0], 11, "Arial", true);
-      fit_(add(" ", 8).appendInlineImage(x[1]), 440, 300);
+      add(x[0], 11, "Arial", true).setSpacingBefore(16).setSpacingAfter(8);
+      // smaller for minors so all three photos stay on one page
+      fit_(add(" ", 8).appendInlineImage(x[1]), 440, b.gsig ? 190 : 300);
     });
     if (body.getChild(0).asText().getText() === "")
       body.removeChild(body.getChild(0));
