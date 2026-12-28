@@ -45,9 +45,21 @@
         flex: 1;
         padding-right: 12px;
       }
+      .yn {
+        white-space: nowrap;
+      }
       .yn label {
-        display: inline;
-        margin-left: 10px;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        min-width: 64px;
+        margin: 0 0 0 8px;
+        font-size: 20px;
+      }
+      .yn input {
+        width: 28px;
+        height: 28px;
+        margin: 0 8px 0 0;
       }
       canvas {
         border: 2px solid #333;
@@ -55,6 +67,8 @@
         height: 160px;
         touch-action: none;
         background: #fff;
+        display: block;
+        margin: 20px 0 12px;
       }
       button {
         padding: 12px 20px;
@@ -69,6 +83,26 @@
       }
       .err {
         color: #b00020;
+      }
+      #done {
+        border: 2px solid #0a7a2f;
+        padding: 12px 16px;
+        margin-top: 16px;
+      }
+      #done p {
+        margin: 0;
+        font-weight: bold;
+      }
+      #busy {
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: bold;
+        touch-action: none;
       }
     </style>
   </head>
@@ -91,7 +125,14 @@
       <p id="lock_msg" class="err"></p>
     </div>
 
+    <div id="busy" role="status">Saving, please wait...</div>
+
     <form id="f" autocomplete="off" style="display: none">
+      <div id="done" style="display: none">
+        <p id="done_msg" class="ok"></p>
+        <button type="button" id="dl">Save PDF to Files</button>
+      </div>
+      <p id="note" class="err"></p>
       <h1>Petra tattoo</h1>
       <div>
         <b>46550 gratiot ave,<br />Chesterfield,mi 48051</b>
@@ -311,10 +352,7 @@
         Submit form
       </button>
       <p id="status"></p>
-      <button type="button" id="dl" style="display: none">
-        Save PDF to Files
-      </button>
-      <p style="margin-top: 40px; font-size: 13px">
+      <p style="margin-top: 160px; font-size: 13px">
         <a href="#" id="lockLink" style="color: #888">Lock this device</a>
       </p>
     </form>
@@ -383,41 +421,65 @@
       };
       let CODE = store.get();
 
-      async function call(payload) {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload),
-        });
-        return res.json();
+      // gives up after a while, so a stuck connection never leaves the page on "Saving"
+      async function call(payload, ms) {
+        const ctl = new AbortController(),
+          timer = setTimeout(() => ctl.abort(), ms);
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload),
+            signal: ctl.signal,
+          });
+          const text = await res.text();
+          try {
+            return JSON.parse(text);
+          } catch (e) {
+            throw new Error("Google did not answer correctly");
+          }
+        } catch (e) {
+          if (e.name === "AbortError") throw new Error("no answer from Google");
+          if (e instanceof TypeError) throw new Error("no connection");
+          throw e;
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       const pads = {};
       function setupPad(id) {
         const c = $(id),
           ctx = c.getContext("2d");
-        const r = c.getBoundingClientRect();
-        c.width = r.width * 2;
-        c.height = r.height * 2;
+        c.width = c.clientWidth * 2;
+        c.height = c.clientHeight * 2;
         ctx.scale(2, 2);
         ctx.lineWidth = 2.5;
         ctx.lineCap = "round";
         let down = false,
-          used = false;
+          ink = 0,
+          last = null;
+        // measured against the current size, which changes when the iPad is turned
         const pos = (e) => {
           const b = c.getBoundingClientRect();
-          return [e.clientX - b.left, e.clientY - b.top];
+          return [
+            ((e.clientX - b.left - c.clientLeft) * c.width) / 2 / c.clientWidth,
+            ((e.clientY - b.top - c.clientTop) * c.height) / 2 / c.clientHeight,
+          ];
         };
         c.addEventListener("pointerdown", (e) => {
           down = true;
-          used = true;
+          last = pos(e);
           ctx.beginPath();
-          ctx.moveTo(...pos(e));
+          ctx.moveTo(...last);
           e.preventDefault();
         });
         c.addEventListener("pointermove", (e) => {
           if (down) {
-            ctx.lineTo(...pos(e));
+            const p = pos(e);
+            ink += Math.hypot(p[0] - last[0], p[1] - last[1]);
+            last = p;
+            ctx.lineTo(...p);
             ctx.stroke();
           }
         });
@@ -426,13 +488,13 @@
         );
         pads[id] = {
           c,
-          isEmpty: () => !used,
+          isEmpty: () => ink < 30,
           clear: () => {
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, c.width, c.height);
             ctx.restore();
-            used = false;
+            ink = 0;
           },
         };
       }
@@ -490,6 +552,20 @@
           a--;
         return a;
       }
+      // today's date is filled in by itself and moves on at midnight, unless someone changed it
+      const autoDates = {};
+      function autoDate(id) {
+        $(id).value = autoDates[id] = today();
+      }
+      function freshDates() {
+        $("dob").max = today();
+        Object.keys(autoDates).forEach((id) => {
+          if ($(id).value === autoDates[id]) autoDate(id);
+        });
+      }
+      setInterval(freshDates, 30000);
+      document.addEventListener("visibilitychange", freshDates);
+
       function setMinor(m) {
         isMinor = m;
         $("guardian").style.display = m ? "block" : "none";
@@ -497,7 +573,7 @@
         $("guardian_date").required = m;
         if (m) {
           if (!pads.sig2) setupPad("sig2");
-          if (!$("guardian_date").value) $("guardian_date").value = today();
+          if (!$("guardian_date").value) autoDate("guardian_date");
         } else {
           clearPad("sig2");
           delete shots.gid;
@@ -518,6 +594,11 @@
           return;
         }
         const a = ageFrom(v);
+        if (v > today() || a > 120) {
+          $("age").value = "";
+          setMinor(false);
+          return;
+        }
         $("age").value = a;
         setMinor(a < 18);
       });
@@ -527,21 +608,114 @@
         dlTimer;
       function hideDl() {
         lastPdf = null;
-        $("dl").style.display = "none";
+        $("done").style.display = "none";
         clearTimeout(dlTimer);
       }
-      function showDl() {
-        $("dl").style.display = "inline-block";
+      function showDl(msg) {
+        $("done_msg").textContent = msg;
+        $("done").style.display = "block";
         clearTimeout(dlTimer);
-        dlTimer = setTimeout(() => {
-          hideDl();
-          $("status").textContent = "";
-        }, 60000);
+        dlTimer = setTimeout(hideDl, 60000);
       }
       $("f").addEventListener("input", () => {
         hideDl();
         $("status").textContent = "";
+        $("note").textContent = "";
+        saveDraft();
       });
+
+      // typed answers survive a page reload in this tab only; photos and signatures are never kept
+      const DRAFT = "petra_draft";
+      function clearDraft() {
+        try {
+          sessionStorage.removeItem(DRAFT);
+        } catch (e) {}
+      }
+      function saveDraft() {
+        try {
+          sessionStorage.setItem(
+            DRAFT,
+            JSON.stringify({
+              t: Date.now(),
+              v: Object.fromEntries(new FormData($("f")).entries()),
+            }),
+          );
+        } catch (e) {}
+      }
+      function restoreDraft() {
+        let d = null;
+        try {
+          d = JSON.parse(sessionStorage.getItem(DRAFT));
+        } catch (e) {}
+        if (!d || Date.now() - d.t > 30 * 60000) {
+          clearDraft();
+          return;
+        }
+        if (d.v.dob) {
+          $("dob").value = d.v.dob;
+          $("dob").dispatchEvent(new Event("change"));
+        }
+        Object.entries(d.v).forEach(([k, v]) => {
+          if (
+            typeof v !== "string" ||
+            ["dob", "age", "sign_date", "guardian_date"].includes(k)
+          )
+            return;
+          const el = $("f").elements[k];
+          if (el) el.value = v;
+        });
+        $("note").textContent =
+          "The page was reloaded. The answers are still here, but the photos and signatures must be done again.";
+      }
+
+      // what the browser cannot check by itself
+      function checkFields() {
+        const f = $("f").elements,
+          bad = (el, msg) => el.setCustomValidity(msg);
+        ["name", "address", "guardian_name"].forEach((k) =>
+          bad(
+            f[k],
+            f[k].required && !f[k].value.trim()
+              ? "Please fill in this field"
+              : "",
+          ),
+        );
+        const p = f.phone.value,
+          n = p.replace(/\D/g, "").length;
+        bad(
+          f.phone,
+          p && (n < 7 || n > 15 || /[a-z]/i.test(p.replace(/e?xt?/i, "")))
+            ? "Please enter a valid phone number"
+            : "",
+        );
+        const v = f.dob.value;
+        bad(
+          f.dob,
+          v && (v > today() || ageFrom(v) > 120)
+            ? "Please check the date of birth"
+            : "",
+        );
+      }
+      $("f").addEventListener("input", checkFields);
+      $("f").addEventListener("change", checkFields);
+
+      // the same form sent again keeps its id, so the script does not save it twice
+      let sentKey = "",
+        sentId = "";
+      function submissionId(data) {
+        const key = JSON.stringify(data);
+        if (key !== sentKey) {
+          sentKey = key;
+          sentId =
+            Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        }
+        return sentId;
+      }
+      function busy(on) {
+        if (on && document.activeElement) document.activeElement.blur();
+        $("f").inert = on;
+        $("busy").style.display = on ? "flex" : "none";
+      }
       function pdfFile() {
         const bytes = Uint8Array.from(atob(lastPdf.pdf), (ch) =>
           ch.charCodeAt(0),
@@ -579,7 +753,11 @@
           $(id).removeAttribute("src");
         });
         setMinor(false);
-        $("sign_date").value = today();
+        autoDate("sign_date");
+        clearDraft();
+        $("note").textContent = "";
+        sentKey = sentId = "";
+        checkFields();
       }
 
       function showLock(msg) {
@@ -593,7 +771,8 @@
         $("lock").style.display = "none";
         $("f").style.display = "block";
         if (!pads.sig1) setupPad("sig1");
-        $("sign_date").value = today();
+        if (!$("sign_date").value) autoDate("sign_date");
+        freshDates();
       }
 
       $("code_btn").addEventListener("click", async () => {
@@ -601,7 +780,7 @@
         if (!v) return;
         $("lock_msg").textContent = "Checking...";
         try {
-          const o = await call({ action: "check", secret: v });
+          const o = await call({ action: "check", secret: v }, 30000);
           if (!o.ok) throw new Error("bad code");
           CODE = v;
           store.set(v);
@@ -618,6 +797,12 @@
       });
       $("lockLink").addEventListener("click", (e) => {
         e.preventDefault();
+        if (
+          !confirm(
+            "Lock this device? Everything typed in this form will be erased, and the device code will be needed again.",
+          )
+        )
+          return;
         store.clear();
         CODE = "";
         resetForm();
@@ -629,6 +814,7 @@
         const st = $("status"),
           btn = $("submitBtn");
         st.className = "";
+        freshDates();
         if (pads.sig1.isEmpty()) {
           alert("Customer signature is required");
           return;
@@ -646,7 +832,7 @@
           return;
         }
         btn.disabled = true;
-        st.textContent = "Saving, please wait...";
+        st.textContent = "";
         try {
           const fd = Object.fromEntries(new FormData(e.target).entries());
           const data = { secret: CODE };
@@ -680,16 +866,19 @@
             data.guardian_id = shots.gid;
             data.birth_cert = shots.bc;
           }
-          const out = await call(data);
+          data.submission_id = submissionId(data);
+          busy(true);
+          const out = await call(data, 90000);
           if (!out.ok) throw new Error(out.error || "save failed");
           lastPdf = out;
           resetForm();
-          st.className = "ok";
-          st.textContent = "Saved. Thank you!";
-          showDl();
-          if (out.logged === false)
-            st.textContent =
-              "Saved. Thank you! (The PDF is saved, but the sheet row was not added.)";
+          showDl(
+            out.logged === false
+              ? "Saved. Thank you! (The PDF is saved, but the sheet row was not added.)"
+              : "Saved. Thank you!",
+          );
+          busy(false);
+          window.scrollTo(0, 0);
           try {
             downloadPdf();
           } catch (x) {}
@@ -703,15 +892,21 @@
             st.textContent =
               "NOT saved (" +
               err.message +
-              "). Check the connection and try again. If it keeps failing, check the Drive folder before sending again.";
+              "). Check the connection and press Submit again. If it keeps failing, check the Drive folder before sending again.";
           }
         } finally {
+          busy(false);
           btn.disabled = false;
         }
       });
 
-      if (CODE) showForm();
-      else showLock("");
+      if (CODE) {
+        showForm();
+        restoreDraft();
+      } else {
+        clearDraft();
+        showLock("");
+      }
     </script>
   </body>
 </html>
