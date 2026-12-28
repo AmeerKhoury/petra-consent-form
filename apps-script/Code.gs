@@ -228,6 +228,9 @@ function log_(d, file) {
       "Folder",
     ]);
   }
+  // the Submitted column shows the studio's time, like the PDF names
+  if (ss.getSpreadsheetTimeZone() !== "America/Detroit")
+    ss.setSpreadsheetTimeZone("America/Detroit");
   // questions 2 to 16 are the medical ones
   var yes = (d.questions || [])
     .slice(1, 16)
@@ -295,7 +298,9 @@ function makePdf_(d, b, name) {
       p.editAsText()
         .setFontFamily(font || "Arial")
         .setFontSize(size)
-        .setBold(!!bold);
+        .setBold(!!bold)
+        // a new paragraph copies the one before it, so the underline must be turned off
+        .setUnderline(false);
       return p;
     }
     // text with filled values underlined, blank lines when empty
