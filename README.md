@@ -47,6 +47,8 @@ GitHub Pages on the free plan needs a public repository. There are no secrets in
 - Adult: one PDF appears in its own folder inside Petra Tattoo Forms, with a row in the sheet linking to it.
 - Under 18: guardian name, signature, ID and birth certificate are required, and all of them appear in the PDF.
 - Airplane mode shows NOT saved and keeps what was typed.
+- Price and Deposit take only numbers, names take only letters, and Balance is filled in by itself.
+- Submit with mistakes marks each one in red with the reason, moves to the first, and sends nothing.
 - Double tap on Submit creates one PDF.
 - Sending again after a lost connection does not save the same form twice.
 - Changing DEVICE_CODE in the script locks the iPad again on the next Submit.
