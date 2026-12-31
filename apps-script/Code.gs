@@ -26,6 +26,108 @@ function ageFrom_(dob) {
   return a;
 }
 
+function cents_(v) {
+  return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(v)
+    ? Math.round(Number(v) * 100)
+    : NaN;
+}
+function amount_(c) {
+  return c % 100 ? (c / 100).toFixed(2) : String(c / 100);
+}
+function dayNumber_(v) {
+  var p = String(v).split("-").map(Number);
+  return Date.UTC(p[0], p[1] - 1, p[2]) / 86400000;
+}
+
+// the same rules as the page, checked again before anything is saved.
+// puts the answers in their final shape and returns the first problem, or null
+function problem_(d) {
+  function bad(field, error) {
+    return { ok: false, field: field, error: error };
+  }
+  function text(k) {
+    d[k] = String(d[k] === undefined || d[k] === null ? "" : d[k]).trim();
+    return d[k];
+  }
+  function person(k) {
+    return text(k)
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u2010-\u2015]/g, "-");
+  }
+  var letters = /^[\p{L}\p{M} .'-]*$/u;
+  function fullName(k) {
+    d[k] = person(k);
+    if (!letters.test(d[k])) return "The name can only have letters";
+    var words = d[k].split(/ +/).filter(function (w) {
+      return /\p{L}/u.test(w);
+    });
+    return words.length < 2 ? "Please enter first and last name" : "";
+  }
+  var e, i;
+  d.artist = person("artist");
+  if (!letters.test(d.artist))
+    return bad("artist", "The artist name can only have letters");
+  text("service");
+
+  var money = { price: null, deposit: null };
+  for (i in money) {
+    d[i] = text(i).replace(/[$,\s]/g, "");
+    if (!d[i]) continue;
+    money[i] = cents_(d[i]);
+    if (isNaN(money[i]) || money[i] >= 10000000)
+      return bad(i, "Please enter an amount like 150 or 150.50");
+    d[i] = amount_(money[i]);
+  }
+  if (money.price !== null && money.deposit > money.price)
+    return bad("deposit", "The deposit is more than the price");
+  d.balance =
+    money.price === null ? "" : amount_(money.price - (money.deposit || 0));
+
+  if ((e = fullName("name"))) return bad("name", e);
+  if (!text("address")) return bad("address", "Please fill in this field");
+  if (!/^\d{4}-\d\d-\d\d$/.test(text("dob")))
+    return bad("dob", "Please check the date of birth");
+  d.age = ageFrom_(d.dob);
+  if (isNaN(d.age) || d.age < 1 || d.age > 120)
+    return bad("dob", "Please check the date of birth");
+  var n = text("phone").replace(/\D/g, "").replace(/^1/, "");
+  if (n.length !== 10)
+    return bad("phone", "The phone number must have 10 digits");
+  d.phone = "(" + n.slice(0, 3) + ") " + n.slice(3, 6) + "-" + n.slice(6);
+  if (text("email") && !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(d.email))
+    return bad("email", "Please enter an email like name@example.com");
+  if (!/^[YN]$/.test(d.may_contact))
+    return bad("may_contact", "Please choose Y or N");
+  if (!Array.isArray(d.questions) || !d.questions.length)
+    return bad("", "missing data");
+  for (i = 0; i < d.questions.length; i++)
+    if (!/ [YN]$/.test(d.questions[i]))
+      return bad("q" + (i + 1), "Please choose Y or N");
+  if (!d.id_photo) return bad("idphoto", "ID photo is required");
+  if (!d.signature) return bad("sig1", "Customer signature is required");
+
+  // one day of difference is allowed for a device in another time zone
+  var now = dayNumber_(
+    Utilities.formatDate(new Date(), "America/Detroit", "yyyy-MM-dd"),
+  );
+  function dateOk(v) {
+    return Math.abs(dayNumber_(v) - now) <= 1;
+  }
+  var wrongDate = "The date on this device is wrong. Check it in Settings";
+  if (!dateOk(d.sign_date)) return bad("", wrongDate);
+  if (d.age < 18) {
+    if ((e = fullName("guardian_name"))) return bad("guardian_name", e);
+    if (!d.guardian_id)
+      return bad("guardian_id", "Parent or guardian ID is required");
+    if (!d.birth_cert)
+      return bad("birth_cert", "Birth certificate is required");
+    if (!d.guardian_signature)
+      return bad("sig2", "Parent or guardian signature is required");
+    if (!dateOk(d.guardian_date)) return bad("", wrongDate);
+  }
+  return null;
+}
+
 // exact wording of the paper form
 var T = {
   colors: [
@@ -73,24 +175,12 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
-    d.name = String(d.name || "").trim();
-    if (!d.name || !d.dob || !d.id_photo || !d.signature)
-      return out_({ ok: false, error: "missing data" });
-    var age = ageFrom_(d.dob);
-    if (isNaN(age) || age < 0 || age > 120)
-      return out_({ ok: false, error: "bad date of birth" });
-    d.age = age;
-    var minor = age < 18;
-    if (
-      minor &&
-      (!d.guardian_name ||
-        !d.guardian_signature ||
-        !d.guardian_id ||
-        !d.birth_cert)
-    )
-      return out_({ ok: false, error: "missing guardian documents" });
+    // a form that was already saved is answered first, whatever the time is now
     var again = findSent_(d.submission_id);
     if (again) return again;
+    var wrong = problem_(d);
+    if (wrong) return out_(wrong);
+    var minor = d.age < 18;
     var b = {
       id: blob_(d.id_photo, "id"),
       sig: blob_(d.signature, "signature"),
