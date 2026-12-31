@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Tests for the consent form. They never touch the real Drive or the real site.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}

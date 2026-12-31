@@ -92,6 +92,7 @@
         font-size: 16px;
       }
       input.bad,
+      input[type="date"].bad,
       canvas.bad {
         border: 2px solid #b00020;
         background: #fff0f1;
@@ -103,7 +104,24 @@
         background: #fff0f1;
         box-shadow: 0 0 0 2px #b00020;
       }
-      input[readonly] {
+      /* Safari on iPad and iPhone draws date fields wider than the page without this */
+      input[type="date"] {
+        -webkit-appearance: none;
+        appearance: none;
+        display: block;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 46px;
+        text-align: left;
+        background: #fff;
+        border: 1px solid #767676;
+        border-radius: 2px;
+      }
+      input[type="date"]::-webkit-date-and-time-value {
+        text-align: left;
+      }
+      input[readonly],
+      input[type="date"][readonly] {
         background: #f1f1f1;
         color: #333;
         border: 1px solid #767676;
@@ -161,7 +179,13 @@
 
     <div id="busy" role="status">Saving, please wait...</div>
 
-    <form id="f" autocomplete="off" novalidate style="display: none">
+    <form
+      id="f"
+      autocomplete="off"
+      novalidate
+      onsubmit="return false;"
+      style="display: none"
+    >
       <div id="done" style="display: none">
         <p id="done_msg" class="ok"></p>
         <button type="button" id="dl">Save PDF to Files</button>
@@ -431,7 +455,14 @@
     </form>
 
     <script src="config.js"></script>
+    <script src="rules.js?v=11"></script>
     <script>
+      // without these two files nothing can be checked or sent, so the form stays closed
+      if (typeof SCRIPT_URL === "undefined" || typeof RULES === "undefined") {
+        document.body.textContent =
+          "The form did not load completely. Check the connection and reload the page.";
+        throw new Error("a file is missing");
+      }
       const $ = (id) => document.getElementById(id);
       const QUESTIONS = [
         "Have you ever been tattooed or pierced at this location before today?",
@@ -558,13 +589,16 @@
         });
         ["pointerup", "pointerleave", "pointercancel"].forEach((t) =>
           c.addEventListener(t, () => {
-            if (down) refresh();
+            if (!down) return;
             down = false;
+            judged.add(id);
+            refresh();
           }),
         );
         pads[id] = {
           c,
-          isEmpty: () => ink < 30,
+          ink: () => ink,
+          isEmpty: () => ink < 60,
           clear: () => {
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -576,14 +610,41 @@
       }
       function clearPad(id) {
         if (pads[id]) pads[id].clear();
+        refresh();
       }
 
       // photos are shrunk once when chosen and kept here until submit
-      const shots = {};
+      const shots = {},
+        shotErr = {};
+      // a covered lens or an empty picture has the same colour everywhere
+      function blank(img) {
+        const c = document.createElement("canvas"),
+          x = c.getContext("2d");
+        c.width = c.height = 32;
+        x.drawImage(img, 0, 0, 32, 32);
+        const d = x.getImageData(0, 0, 32, 32).data;
+        let sum = 0,
+          squares = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
+          sum += v;
+          squares += v * v;
+        }
+        const n = d.length / 4;
+        return Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2)) < 3;
+      }
       function shrink(file) {
         return new Promise((res, rej) => {
           const img = new Image();
           img.onload = () => {
+            if (Math.min(img.width, img.height) < 200)
+              return rej(
+                new Error("This photo is too small to read. Take a new photo"),
+              );
+            if (blank(img))
+              return rej(
+                new Error("This photo is empty or too dark. Take a new photo"),
+              );
             const s = Math.min(1, 1600 / img.width),
               c = document.createElement("canvas");
             c.width = img.width * s;
@@ -592,7 +653,12 @@
             URL.revokeObjectURL(img.src);
             res(c.toDataURL("image/jpeg", 0.8));
           };
-          img.onerror = () => rej(new Error("Could not read the photo"));
+          img.onerror = () =>
+            rej(
+              new Error(
+                "This file is not a photo that opens. Take a new photo",
+              ),
+            );
           img.src = URL.createObjectURL(file);
         });
       }
@@ -601,6 +667,8 @@
           const p = $(imgId),
             f = e.target.files[0];
           delete shots[key];
+          delete shotErr[key];
+          judged.add(inputId);
           if (!f) {
             p.style.display = "none";
             refresh();
@@ -612,7 +680,7 @@
             p.style.display = "block";
           } catch (err) {
             p.style.display = "none";
-            alert(err.message);
+            shotErr[key] = err.message;
           }
           refresh();
         });
@@ -622,17 +690,17 @@
       bindShot("birth_cert", "bc_preview", "bc");
 
       let isMinor = false;
-      function ageFrom(dob) {
-        const [y, m, d] = dob.split("-").map(Number);
-        const n = new Date();
-        let a = n.getFullYear() - y;
-        if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d))
-          a--;
-        return a;
-      }
       // the signature dates are always today; they move on at midnight and cannot be changed by hand
       function freshDates() {
-        $("dob").max = today();
+        const t = today(),
+          year = Number(t.slice(0, 4));
+        // only when the day changes: setting a limit wipes a date that is half typed
+        if ($("dob").max !== t) {
+          $("dob").max = t;
+          $("dob").min = year - 120 + t.slice(4);
+          field("appointment_date").min = t;
+          field("appointment_date").max = year + 1 + t.slice(4);
+        }
         $("sign_date").value = today();
         $("guardian_date").value = isMinor ? today() : "";
       }
@@ -654,6 +722,8 @@
           clearPad("sig2");
           delete shots.gid;
           delete shots.bc;
+          delete shotErr.gid;
+          delete shotErr.bc;
           ["guardian_id", "birth_cert"].forEach((id) => {
             $(id).value = "";
           });
@@ -669,8 +739,8 @@
           setMinor(false);
           return;
         }
-        const a = ageFrom(v);
-        if (dobProblem(v)) {
+        const a = RULES.ageOn(v, today());
+        if (RULES.check.dob({ dob: v }, today())) {
           $("age").value = "";
           setMinor(false);
           return;
@@ -695,8 +765,8 @@
       }
       $("f").addEventListener("input", (e) => {
         hideDl();
-        $("status").textContent = "";
         $("note").textContent = "";
+        if (!tried) $("status").textContent = "";
         // letters still being composed (some keyboards) are cleaned when they are finished
         if (!e.isComposing) cleanInput(e.target);
         setBalance();
@@ -744,46 +814,41 @@
           const el = $("f").elements[k];
           if (el) el.value = v;
         });
-        Object.keys(TIDY).forEach(tidy);
+        Object.keys(RULES.tidy).forEach(tidy);
         setBalance();
+        // mistakes that were on the page before the reload are marked again
+        Object.keys(RULES.check).forEach((k) => {
+          if (field(k).value) judged.add(k);
+        });
+        refresh();
         $("note").textContent =
           "The page was reloaded. The answers are still here, but the photos and signatures must be done again.";
       }
 
-      // Arabic and Persian digits become 0-9
-      const plainDigits = (v) =>
-        v.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) =>
-          String(c.charCodeAt(0) & 15),
-        );
-
-      // what each kind of field lets in while typing; anything left out shows a hint.
+      // what each kind of field lets in while typing; anything left out is named in a hint.
       // only characters that do not belong are removed. A number that is too long is
       // never cut, it is reported, so a wrong number cannot look right
       const KINDS = {
         money: {
           hint: "Numbers only",
           quiet: /[\s$,]/g,
-          keep: (v) =>
-            plainDigits(v)
-              .replace(/\u066b/g, ".")
-              .replace(/[^\d.]/g, ""),
+          odd: /[^\d.]/g,
+          same: (v) => RULES.digits(v).replace(/\u066b/g, "."),
         },
         phone: {
           hint: "Numbers only",
           quiet: /[^\S ]/g,
-          keep: (v) =>
-            plainDigits(v)
-              .replace(/[\u2010-\u2015]/g, "-")
-              .replace(/[^\d()+. -]/g, ""),
+          odd: /[^\d()+. -]/g,
+          same: (v) => RULES.digits(v).replace(/[\u2010-\u2015]/g, "-"),
         },
         person: {
           hint: "Letters only",
           quiet: /[^\S ]/g,
-          keep: (v) =>
+          odd: /[^\p{L}\p{M} .'-]/gu,
+          same: (v) =>
             v
               .replace(/[\u2018\u2019\u0060\u00b4]/g, "'")
-              .replace(/[\u2010-\u2015]/g, "-")
-              .replace(/[^\p{L}\p{M} .'-]/gu, ""),
+              .replace(/[\u2010-\u2015]/g, "-"),
         },
       };
       const KIND = {
@@ -795,19 +860,24 @@
         phone: "phone",
       };
       const field = (k) => $("f").elements[k];
+      const keep = (kind, v) =>
+        kind.same(v).replace(kind.quiet, "").replace(kind.odd, "");
       const hints = {};
+      let lastPhone = "";
       function cleanInput(el) {
         const kind = KINDS[KIND[el.name]];
         if (!kind) return;
         const typed = el.value,
-          clean = kind.keep(typed);
+          clean = keep(kind, typed);
         delete hints[el.name];
         if (clean !== typed) {
-          const caret = kind.keep(typed.slice(0, el.selectionStart)).length;
+          const caret = keep(kind, typed.slice(0, el.selectionStart)).length;
           el.value = clean;
           el.setSelectionRange(caret, caret);
-          if (clean.length < typed.replace(kind.quiet, "").length)
-            hints[el.name] = kind.hint;
+          const odd = kind.same(typed).replace(kind.quiet, "").match(kind.odd);
+          if (odd)
+            hints[el.name] =
+              kind.hint + '. "' + odd.join("").slice(0, 20) + '" was removed';
         }
         // the phone takes its shape as soon as the last digit is typed at the end
         if (
@@ -818,7 +888,6 @@
           tidy("phone");
         if (el.name === "phone") lastPhone = el.value;
       }
-      let lastPhone = "";
       $("f").addEventListener("compositionend", (e) => {
         cleanInput(e.target);
         setBalance();
@@ -826,189 +895,78 @@
         saveDraft();
       });
 
-      // 10 digits, without the 1 of the country code
-      const phoneDigits = (v) => v.replace(/\D/g, "").replace(/^1/, "");
-      // amounts are counted in cents: null when empty, NaN when not an amount
-      function cents(v) {
-        v = v.trim();
-        if (!v) return null;
-        return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(v)
-          ? Math.round(Number(v) * 100)
-          : NaN;
-      }
-      const amount = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
-      function setBalance() {
-        const p = cents(field("price").value),
-          d = cents(field("deposit").value) || 0,
-          bad = Number.isNaN(cents(field("deposit").value));
-        field("balance").value =
-          p === null || Number.isNaN(p) || bad || d > p ? "" : amount(p - d);
-      }
-
-      // only words typed all in small letters get a capital, so McDonald, DeShawn
-      // and small family-name words such as "de la" stay as the customer typed them
-      const SMALL_WORDS =
-        /^(de|del|della|der|den|di|da|dos|du|la|las|le|los|van|von|y|e|al|el|bin|bint|ibn|ter|ten)$/;
-      function personName(v) {
-        return (
-          v
-            // the iPad turns two spaces into a full stop, "John. Smith"
-            .replace(/([\p{L}\p{M}]{3,})\.+/gu, "$1")
-            .trim()
-            .split(/ +/)
-            .map((w, i) =>
-              w !== w.toLowerCase() || (i && SMALL_WORDS.test(w))
-                ? w
-                : w.replace(
-                    /(^o'|^|-o'|-)([\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])/gu,
-                    (m) => m.toUpperCase(),
-                  ),
-            )
-            .join(" ")
+      const answers = () =>
+        Object.fromEntries(
+          Object.keys(RULES.check).map((k) => [k, field(k).value]),
         );
+      function setBalance() {
+        field("balance").value = RULES.balance(answers());
       }
-
       // puts a finished answer in its final shape
-      const tidyAmount = (v) => {
-        const c = cents(v);
-        return c === null || Number.isNaN(c) ? v.trim() : amount(c);
-      };
-      const TIDY = {
-        artist: personName,
-        price: tidyAmount,
-        deposit: tidyAmount,
-        service: (v) => v.trim(),
-        name: personName,
-        address: (v) => v.trim(),
-        phone: (v) => {
-          const n = phoneDigits(v);
-          return n.length === 10
-            ? "(" + n.slice(0, 3) + ") " + n.slice(3, 6) + "-" + n.slice(6)
-            : v.trim();
-        },
-        email: (v) => v.trim(),
-        guardian_name: personName,
-      };
       function tidy(k) {
         const el = field(k),
           kind = KINDS[KIND[k]],
-          v = TIDY[k](kind ? kind.keep(el.value) : el.value);
+          v = RULES.tidy[k](kind ? keep(kind, el.value) : el.value);
         if (v !== el.value) el.value = v;
       }
 
-      const EMPTY = "Please fill in this field";
-      function nameProblem(v) {
-        if (!v.trim()) return EMPTY;
-        const words = v.split(" ").filter((w) => /\p{L}/u.test(w));
-        return words.length < 2 ? "Please enter first and last name" : "";
-      }
-      function amountProblem(v) {
-        const c = cents(v);
-        if (Number.isNaN(c)) return "Please enter an amount like 150 or 150.50";
-        return c >= 10000000 ? "Please check this amount, it is too big" : "";
-      }
-      function dobProblem(v) {
-        if (v > today()) return "The date of birth cannot be in the future";
-        const a = ageFrom(v);
-        return a < 1 || a > 120 ? "Please check the date of birth" : "";
-      }
-      const picked = (k) => (field(k).value ? "" : "Please choose Y or N");
-      const CHECKS = {
-        price: () => amountProblem(field("price").value),
-        deposit: () => {
-          const v = field("deposit").value;
-          return (
-            amountProblem(v) ||
-            (cents(field("price").value) !== null &&
-            cents(v) > cents(field("price").value)
-              ? "The deposit is more than the price"
-              : "")
-          );
-        },
-        name: () => nameProblem(field("name").value),
-        address: () => (field("address").value.trim() ? "" : EMPTY),
-        dob: () => {
-          const el = $("dob");
-          if (el.validity.badInput) return "Please enter the full date";
-          return el.value ? dobProblem(el.value) : EMPTY;
-        },
-        phone: () => {
-          const v = field("phone").value;
-          if (!v.trim()) return EMPTY;
-          const n = phoneDigits(v).length;
-          return n === 10
-            ? ""
-            : "The phone number must have 10 digits, this one has " + n;
-        },
-        email: () => {
-          const el = field("email");
-          return el.validity.typeMismatch ||
-            (el.value && !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(el.value))
-            ? "Please enter an email like name@example.com"
-            : "";
-        },
-        may_contact: () => picked("may_contact"),
-      };
+      // every field in the order of the page; each gives the exact message for its
+      // mistake, or "" when it is right. The answers themselves are judged in rules.js
+      const CHECKS = {};
+      Object.keys(RULES.check).forEach((k) => {
+        CHECKS[k] = () => {
+          if (k === "guardian_name" && !isMinor) return "";
+          if (field(k).validity && field(k).validity.badInput)
+            return "Enter the full date: month, day and year";
+          return RULES.check[k](answers(), today());
+        };
+      });
+      const lastRule = CHECKS.guardian_name;
+      delete CHECKS.guardian_name;
       QUESTIONS.forEach((q, i) => {
-        CHECKS["q" + (i + 1)] = () => picked("q" + (i + 1));
+        CHECKS["q" + (i + 1)] = () => RULES.yesNo(field("q" + (i + 1)).value);
       });
+      function photoProblem(key, what) {
+        if (shotErr[key]) return shotErr[key];
+        if (!shots[key]) return "Take a photo of " + what;
+        const twin = ["id", "gid", "bc"].find(
+          (o) => o !== key && shots[o] && shots[o] === shots[key],
+        );
+        return twin && key !== "id"
+          ? "This is the same photo as another one above or below. Take a photo of " +
+              what
+          : "";
+      }
+      function signProblem(id, who) {
+        const p = pads[id];
+        if (!p || p.ink() === 0) return who + " signature is missing";
+        return p.isEmpty()
+          ? who + " signature is too short. Press Clear and sign again"
+          : "";
+      }
       Object.assign(CHECKS, {
-        idphoto: () => (shots.id ? "" : "ID photo is required"),
-        sig1: () =>
-          pads.sig1 && !pads.sig1.isEmpty()
-            ? ""
-            : "Customer signature is required",
-        guardian_name: () =>
-          isMinor ? nameProblem(field("guardian_name").value) : "",
+        idphoto: () => photoProblem("id", "the customer ID"),
+        sig1: () => signProblem("sig1", "Customer"),
+        guardian_name: lastRule,
         guardian_id: () =>
-          isMinor && !shots.gid ? "Parent or guardian ID is required" : "",
+          isMinor ? photoProblem("gid", "the parent or guardian ID") : "",
         birth_cert: () =>
-          isMinor && !shots.bc ? "Birth certificate is required" : "",
-        sig2: () =>
-          isMinor && !(pads.sig2 && !pads.sig2.isEmpty())
-            ? "Parent or guardian signature is required"
-            : "",
+          isMinor ? photoProblem("bc", "the birth certificate") : "",
+        sig2: () => (isMinor ? signProblem("sig2", "Parent or guardian") : ""),
       });
+      // what the script refused stays as an error until that answer changes
+      const refused = {};
+      const SHOT = { idphoto: "id", guardian_id: "gid", birth_cert: "bc" };
+      const stamp = (k) =>
+        pads[k] ? pads[k].ink() : SHOT[k] ? shots[SHOT[k]] : field(k).value;
+      function problem(k) {
+        const err = CHECKS[k]();
+        if (err || !refused[k]) return err;
+        if (refused[k].was === stamp(k)) return refused[k].error;
+        delete refused[k];
+        return "";
+      }
 
-      // likely typing mistakes in well-known email addresses; only a suggestion
-      const MAILS = [
-        "gmail.com",
-        "yahoo.com",
-        "hotmail.com",
-        "outlook.com",
-        "icloud.com",
-        "comcast.net",
-        "sbcglobal.net",
-      ];
-      const REAL_MAILS = ["mail.com", "ymail.com", "email.com"];
-      // one letter missing, added, changed, or two neighbours swapped
-      function oneSlip(a, b) {
-        if (Math.abs(a.length - b.length) > 1) return false;
-        let i = 0;
-        while (i < a.length && a[i] === b[i]) i++;
-        const x = a.slice(i),
-          y = b.slice(i);
-        return (
-          x.slice(1) === y ||
-          x === y.slice(1) ||
-          x.slice(1) === y.slice(1) ||
-          (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2))
-        );
-      }
-      function betterEmail(v) {
-        const at = v.lastIndexOf("@");
-        if (at < 1) return "";
-        const typed = v.slice(at + 1).toLowerCase();
-        const host = typed.replace(
-          /\.(con|cmo|ocm|comm|vom|xom|cim|cpm|coom|conm)$/,
-          ".com",
-        );
-        const known =
-          MAILS.includes(host) || REAL_MAILS.includes(host)
-            ? host
-            : MAILS.find((m) => oneSlip(host, m)) || host;
-        return known === typed ? "" : v.slice(0, at + 1) + known;
-      }
       function ageTip() {
         const a = $("age").value;
         return a !== "" && (a < 13 || a > 100)
@@ -1056,54 +1014,80 @@
         b.after(p);
         target.setAttribute("aria-describedby", id);
       }
-      // a field is only judged once the customer has left it, or after Submit
+      // a field is only judged once the customer has left it, or after Submit.
+      // from then on its error stays until the answer is right
       const judged = new Set();
+      let tried = false,
+        round = 0;
       function refresh() {
+        let left = 0;
         Object.keys(CHECKS).forEach((k) => {
-          const err = judged.has(k) ? CHECKS[k]() : "";
-          if (err) return show(k, err, "err");
-          if (hints[k]) return show(k, hints[k], "tip");
-          if (k === "dob") return show(k, ageTip(), "tip");
-          const better =
-            k === "email" && judged.has(k) ? betterEmail(field(k).value) : "";
-          show(k, better ? "Is this email right?" : "", "tip", better);
+          const err = judged.has(k) ? problem(k) : "";
+          if (err) {
+            left++;
+            const fix = k === "email" ? RULES.emailFix(field(k).value) : "";
+            return show(k, err, "err", fix);
+          }
+          show(k, hints[k] || (k === "dob" ? ageTip() : ""), "tip");
         });
-        show("artist", hints.artist || "", "tip");
+        if (!tried) return;
+        const st = $("status");
+        st.className = left ? "err" : "ok";
+        st.textContent = !left
+          ? "All fixed. Press Submit form to send."
+          : left === 1
+            ? "NOT sent yet. 1 field needs fixing, it is marked in red."
+            : "NOT sent yet. " +
+              left +
+              " fields need fixing, they are marked in red.";
       }
       function clearMessages() {
+        round++;
+        tried = false;
         judged.clear();
-        Object.keys(hints).forEach((k) => delete hints[k]);
+        [hints, refused, shotErr].forEach((o) =>
+          Object.keys(o).forEach((k) => delete o[k]),
+        );
         lastPhone = "";
         refresh();
+        $("status").textContent = "";
       }
       $("f").addEventListener("change", (e) => {
         const k = e.target.name || e.target.id;
-        if (["radio", "date"].includes(e.target.type) && CHECKS[k])
-          judged.add(k);
+        if (CHECKS[k] && !RULES.tidy[k]) judged.add(k);
         refresh();
       });
-      $("f").addEventListener("focusout", (e) => {
-        const k = e.target.name;
-        if (!TIDY[k]) return;
-        // a short wait, so the page does not move under a finger that is tapping
-        setTimeout(() => {
-          if (document.activeElement === field(k)) return;
-          delete hints[k];
-          tidy(k);
-          setBalance();
-          if (field(k).value) judged.add(k);
-          refresh();
-          if (field(k).value) saveDraft();
-        }, 250);
-      });
+      function finish(k) {
+        delete hints[k];
+        tidy(k);
+        setBalance();
+        judged.add(k);
+        // these two are judged together
+        if (k === "deposit" && field(k).value) judged.add("price");
+        refresh();
+        saveDraft();
+      }
+      ["focusout", "change"].forEach((t) =>
+        $("f").addEventListener(t, (e) => {
+          const k = e.target.name,
+            now = round;
+          if (!RULES.tidy[k]) return;
+          // a short wait, so the page does not move under a finger that is tapping
+          setTimeout(() => {
+            if (now === round && document.activeElement !== field(k)) finish(k);
+          }, 250);
+        }),
+      );
 
       function checkAll() {
-        Object.keys(TIDY).forEach(tidy);
+        Object.keys(RULES.tidy).forEach(tidy);
         Object.keys(hints).forEach((k) => delete hints[k]);
         setBalance();
         Object.keys(CHECKS).forEach((k) => judged.add(k));
+        const wrong = Object.keys(CHECKS).filter((k) => problem(k));
+        tried = wrong.length > 0;
         refresh();
-        return Object.keys(CHECKS).filter((k) => CHECKS[k]());
+        return wrong;
       }
       function goTo(k) {
         const b = box(k),
@@ -1236,13 +1220,6 @@
         freshDates();
         const wrong = checkAll();
         if (wrong.length) {
-          st.className = "err";
-          st.textContent =
-            wrong.length === 1
-              ? "NOT sent yet. 1 field needs fixing, it is marked in red."
-              : "NOT sent yet. " +
-                wrong.length +
-                " fields need fixing, they are marked in red.";
           goTo(wrong[0]);
           return;
         }
@@ -1286,9 +1263,9 @@
           const out = await call(data, 90000);
           if (!out.ok && out.field && CHECKS[out.field]) {
             busy(false);
-            st.className = "err";
-            st.textContent = "NOT saved. " + out.error;
-            show(out.field, out.error, "err");
+            refused[out.field] = { was: stamp(out.field), error: out.error };
+            tried = true;
+            refresh();
             goTo(out.field);
             return;
           }
