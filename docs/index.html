@@ -78,6 +78,40 @@
       #status {
         font-weight: bold;
       }
+      .msg {
+        margin: 6px 0 12px;
+        font-size: 16px;
+        font-weight: bold;
+        color: #b00020;
+      }
+      .msg.tip {
+        color: #8a5a00;
+      }
+      .msg button {
+        display: block;
+        font-size: 16px;
+      }
+      input.bad,
+      canvas.bad {
+        border: 2px solid #b00020;
+        background: #fff0f1;
+      }
+      input.bad:focus {
+        outline-color: #b00020;
+      }
+      .q.bad {
+        background: #fff0f1;
+        box-shadow: 0 0 0 2px #b00020;
+      }
+      input[readonly] {
+        background: #f1f1f1;
+        color: #333;
+        border: 1px solid #767676;
+        border-radius: 2px;
+      }
+      input[type="date"][readonly] {
+        pointer-events: none;
+      }
       .ok {
         color: #0a7a2f;
       }
@@ -127,7 +161,7 @@
 
     <div id="busy" role="status">Saving, please wait...</div>
 
-    <form id="f" autocomplete="off" style="display: none">
+    <form id="f" autocomplete="off" novalidate style="display: none">
       <div id="done" style="display: none">
         <p id="done_msg" class="ok"></p>
         <button type="button" id="dl">Save PDF to Files</button>
@@ -140,31 +174,57 @@
       <label
         >Appointment date<input type="date" name="appointment_date"
       /></label>
-      <label>Artist<input type="text" name="artist" /></label>
-      <label>Price<input type="text" name="price" /></label>
+      <label
+        >Artist<input
+          type="text"
+          name="artist"
+          autocapitalize="words"
+          autocorrect="off"
+          spellcheck="false"
+      /></label>
+      <label>Price<input type="text" name="price" inputmode="decimal" /></label>
       <label>Description of service<input type="text" name="service" /></label>
-      <label>Deposit<input type="text" name="deposit" /></label>
-      <label>Balance<input type="text" name="balance" /></label>
+      <label
+        >Deposit<input type="text" name="deposit" inputmode="decimal"
+      /></label>
+      <label
+        >Balance<input type="text" name="balance" readonly tabindex="-1"
+      /></label>
 
       <h2>PLEASE PRINT THE FOLLOWING INFORMATION</h2>
-      <label>Name<input type="text" name="name" required /></label>
-      <label>Address<input type="text" name="address" required /></label>
       <label
-        >Date of Birth<input type="date" name="dob" id="dob" required
+        >Name<input
+          type="text"
+          name="name"
+          autocapitalize="words"
+          autocorrect="off"
+          spellcheck="false"
       /></label>
-      <label>AGE<input type="number" name="age" id="age" readonly /></label>
-      <label>Phone<input type="tel" name="phone" required /></label>
-      <label>Email<input type="email" name="email" /></label>
+      <label
+        >Address<input
+          type="text"
+          name="address"
+          autocapitalize="words"
+          autocorrect="off"
+          spellcheck="false"
+      /></label>
+      <label>Date of Birth<input type="date" name="dob" id="dob" /></label>
+      <label
+        >AGE<input type="number" name="age" id="age" readonly tabindex="-1"
+      /></label>
+      <label>Phone<input type="tel" name="phone" inputmode="tel" /></label>
+      <label
+        >Email<input
+          type="email"
+          name="email"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+      /></label>
       <div class="q">
         <span>May we contact you?</span
         ><span class="yn"
-          ><label
-            ><input
-              type="radio"
-              name="may_contact"
-              value="Y"
-              required
-            />Y</label
+          ><label><input type="radio" name="may_contact" value="Y" />Y</label
           ><label
             ><input type="radio" name="may_contact" value="N" />N</label
           ></span
@@ -287,7 +347,12 @@
       <canvas id="sig1"></canvas>
       <button type="button" onclick="clearPad('sig1')">Clear</button>
       <label
-        >DATE<input type="date" name="sign_date" id="sign_date" required
+        >DATE<input
+          type="date"
+          name="sign_date"
+          id="sign_date"
+          readonly
+          tabindex="-1"
       /></label>
 
       <div id="guardian" style="display: none">
@@ -308,6 +373,9 @@
             type="text"
             name="guardian_name"
             id="guardian_name"
+            autocapitalize="words"
+            autocorrect="off"
+            spellcheck="false"
         /></label>
 
         <label
@@ -340,7 +408,12 @@
         <canvas id="sig2"></canvas>
         <button type="button" onclick="clearPad('sig2')">Clear</button>
         <label
-          >DATE<input type="date" name="guardian_date" id="guardian_date"
+          >DATE<input
+            type="date"
+            name="guardian_date"
+            id="guardian_date"
+            readonly
+            tabindex="-1"
         /></label>
       </div>
 
@@ -384,7 +457,7 @@
       QUESTIONS.forEach((t, i) => {
         $("questions").insertAdjacentHTML(
           "beforeend",
-          `<div class='q'><span>${t}</span><span class='yn'><label><input type='radio' name='q${i + 1}' value='Y' required>Y</label><label><input type='radio' name='q${i + 1}' value='N'>N</label></span></div>`,
+          `<div class='q'><span>${t}</span><span class='yn'><label><input type='radio' name='q${i + 1}' value='Y'>Y</label><label><input type='radio' name='q${i + 1}' value='N'>N</label></span></div>`,
         );
       });
 
@@ -484,7 +557,10 @@
           }
         });
         ["pointerup", "pointerleave", "pointercancel"].forEach((t) =>
-          c.addEventListener(t, () => (down = false)),
+          c.addEventListener(t, () => {
+            if (down) refresh();
+            down = false;
+          }),
         );
         pads[id] = {
           c,
@@ -527,6 +603,7 @@
           delete shots[key];
           if (!f) {
             p.style.display = "none";
+            refresh();
             return;
           }
           try {
@@ -537,6 +614,7 @@
             p.style.display = "none";
             alert(err.message);
           }
+          refresh();
         });
       }
       bindShot("idphoto", "idpreview", "id");
@@ -552,28 +630,26 @@
           a--;
         return a;
       }
-      // today's date is filled in by itself and moves on at midnight, unless someone changed it
-      const autoDates = {};
-      function autoDate(id) {
-        $(id).value = autoDates[id] = today();
-      }
+      // the signature dates are always today; they move on at midnight and cannot be changed by hand
       function freshDates() {
         $("dob").max = today();
-        Object.keys(autoDates).forEach((id) => {
-          if ($(id).value === autoDates[id]) autoDate(id);
-        });
+        $("sign_date").value = today();
+        $("guardian_date").value = isMinor ? today() : "";
       }
+      ["sign_date", "guardian_date"].forEach((id) =>
+        ["input", "change"].forEach((t) =>
+          $(id).addEventListener(t, freshDates),
+        ),
+      );
       setInterval(freshDates, 30000);
       document.addEventListener("visibilitychange", freshDates);
 
       function setMinor(m) {
         isMinor = m;
         $("guardian").style.display = m ? "block" : "none";
-        $("guardian_name").required = m;
-        $("guardian_date").required = m;
+        freshDates();
         if (m) {
           if (!pads.sig2) setupPad("sig2");
-          if (!$("guardian_date").value) autoDate("guardian_date");
         } else {
           clearPad("sig2");
           delete shots.gid;
@@ -594,7 +670,7 @@
           return;
         }
         const a = ageFrom(v);
-        if (v > today() || a > 120) {
+        if (dobProblem(v)) {
           $("age").value = "";
           setMinor(false);
           return;
@@ -617,10 +693,14 @@
         clearTimeout(dlTimer);
         dlTimer = setTimeout(hideDl, 60000);
       }
-      $("f").addEventListener("input", () => {
+      $("f").addEventListener("input", (e) => {
         hideDl();
         $("status").textContent = "";
         $("note").textContent = "";
+        // letters still being composed (some keyboards) are cleaned when they are finished
+        if (!e.isComposing) cleanInput(e.target);
+        setBalance();
+        refresh();
         saveDraft();
       });
 
@@ -664,46 +744,387 @@
           const el = $("f").elements[k];
           if (el) el.value = v;
         });
+        Object.keys(TIDY).forEach(tidy);
+        setBalance();
         $("note").textContent =
           "The page was reloaded. The answers are still here, but the photos and signatures must be done again.";
       }
 
-      // what the browser cannot check by itself
-      function checkFields() {
-        const f = $("f").elements,
-          bad = (el, msg) => el.setCustomValidity(msg);
-        ["name", "address", "guardian_name"].forEach((k) =>
-          bad(
-            f[k],
-            f[k].required && !f[k].value.trim()
-              ? "Please fill in this field"
-              : "",
-          ),
+      // Arabic and Persian digits become 0-9
+      const plainDigits = (v) =>
+        v.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) =>
+          String(c.charCodeAt(0) & 15),
         );
-        const p = f.phone.value,
-          n = p.replace(/\D/g, "").length;
-        bad(
-          f.phone,
-          p && (n < 7 || n > 15 || /[a-z]/i.test(p.replace(/e?xt?/i, "")))
-            ? "Please enter a valid phone number"
-            : "",
-        );
-        const v = f.dob.value;
-        bad(
-          f.dob,
-          v && (v > today() || ageFrom(v) > 120)
-            ? "Please check the date of birth"
-            : "",
+
+      // what each kind of field lets in while typing; anything left out shows a hint.
+      // only characters that do not belong are removed. A number that is too long is
+      // never cut, it is reported, so a wrong number cannot look right
+      const KINDS = {
+        money: {
+          hint: "Numbers only",
+          quiet: /[\s$,]/g,
+          keep: (v) =>
+            plainDigits(v)
+              .replace(/\u066b/g, ".")
+              .replace(/[^\d.]/g, ""),
+        },
+        phone: {
+          hint: "Numbers only",
+          quiet: /[^\S ]/g,
+          keep: (v) =>
+            plainDigits(v)
+              .replace(/[\u2010-\u2015]/g, "-")
+              .replace(/[^\d()+. -]/g, ""),
+        },
+        person: {
+          hint: "Letters only",
+          quiet: /[^\S ]/g,
+          keep: (v) =>
+            v
+              .replace(/[\u2018\u2019\u0060\u00b4]/g, "'")
+              .replace(/[\u2010-\u2015]/g, "-")
+              .replace(/[^\p{L}\p{M} .'-]/gu, ""),
+        },
+      };
+      const KIND = {
+        artist: "person",
+        name: "person",
+        guardian_name: "person",
+        price: "money",
+        deposit: "money",
+        phone: "phone",
+      };
+      const field = (k) => $("f").elements[k];
+      const hints = {};
+      function cleanInput(el) {
+        const kind = KINDS[KIND[el.name]];
+        if (!kind) return;
+        const typed = el.value,
+          clean = kind.keep(typed);
+        delete hints[el.name];
+        if (clean !== typed) {
+          const caret = kind.keep(typed.slice(0, el.selectionStart)).length;
+          el.value = clean;
+          el.setSelectionRange(caret, caret);
+          if (clean.length < typed.replace(kind.quiet, "").length)
+            hints[el.name] = kind.hint;
+        }
+        // the phone takes its shape as soon as the last digit is typed at the end
+        if (
+          el.name === "phone" &&
+          el.selectionStart === el.value.length &&
+          el.value.length > lastPhone.length
+        )
+          tidy("phone");
+        if (el.name === "phone") lastPhone = el.value;
+      }
+      let lastPhone = "";
+      $("f").addEventListener("compositionend", (e) => {
+        cleanInput(e.target);
+        setBalance();
+        refresh();
+        saveDraft();
+      });
+
+      // 10 digits, without the 1 of the country code
+      const phoneDigits = (v) => v.replace(/\D/g, "").replace(/^1/, "");
+      // amounts are counted in cents: null when empty, NaN when not an amount
+      function cents(v) {
+        v = v.trim();
+        if (!v) return null;
+        return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(v)
+          ? Math.round(Number(v) * 100)
+          : NaN;
+      }
+      const amount = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
+      function setBalance() {
+        const p = cents(field("price").value),
+          d = cents(field("deposit").value) || 0,
+          bad = Number.isNaN(cents(field("deposit").value));
+        field("balance").value =
+          p === null || Number.isNaN(p) || bad || d > p ? "" : amount(p - d);
+      }
+
+      // only words typed all in small letters get a capital, so McDonald, DeShawn
+      // and small family-name words such as "de la" stay as the customer typed them
+      const SMALL_WORDS =
+        /^(de|del|della|der|den|di|da|dos|du|la|las|le|los|van|von|y|e|al|el|bin|bint|ibn|ter|ten)$/;
+      function personName(v) {
+        return (
+          v
+            // the iPad turns two spaces into a full stop, "John. Smith"
+            .replace(/([\p{L}\p{M}]{3,})\.+/gu, "$1")
+            .trim()
+            .split(/ +/)
+            .map((w, i) =>
+              w !== w.toLowerCase() || (i && SMALL_WORDS.test(w))
+                ? w
+                : w.replace(
+                    /(^o'|^|-o'|-)([\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])/gu,
+                    (m) => m.toUpperCase(),
+                  ),
+            )
+            .join(" ")
         );
       }
-      $("f").addEventListener("input", checkFields);
-      $("f").addEventListener("change", checkFields);
+
+      // puts a finished answer in its final shape
+      const tidyAmount = (v) => {
+        const c = cents(v);
+        return c === null || Number.isNaN(c) ? v.trim() : amount(c);
+      };
+      const TIDY = {
+        artist: personName,
+        price: tidyAmount,
+        deposit: tidyAmount,
+        service: (v) => v.trim(),
+        name: personName,
+        address: (v) => v.trim(),
+        phone: (v) => {
+          const n = phoneDigits(v);
+          return n.length === 10
+            ? "(" + n.slice(0, 3) + ") " + n.slice(3, 6) + "-" + n.slice(6)
+            : v.trim();
+        },
+        email: (v) => v.trim(),
+        guardian_name: personName,
+      };
+      function tidy(k) {
+        const el = field(k),
+          kind = KINDS[KIND[k]],
+          v = TIDY[k](kind ? kind.keep(el.value) : el.value);
+        if (v !== el.value) el.value = v;
+      }
+
+      const EMPTY = "Please fill in this field";
+      function nameProblem(v) {
+        if (!v.trim()) return EMPTY;
+        const words = v.split(" ").filter((w) => /\p{L}/u.test(w));
+        return words.length < 2 ? "Please enter first and last name" : "";
+      }
+      function amountProblem(v) {
+        const c = cents(v);
+        if (Number.isNaN(c)) return "Please enter an amount like 150 or 150.50";
+        return c >= 10000000 ? "Please check this amount, it is too big" : "";
+      }
+      function dobProblem(v) {
+        if (v > today()) return "The date of birth cannot be in the future";
+        const a = ageFrom(v);
+        return a < 1 || a > 120 ? "Please check the date of birth" : "";
+      }
+      const picked = (k) => (field(k).value ? "" : "Please choose Y or N");
+      const CHECKS = {
+        price: () => amountProblem(field("price").value),
+        deposit: () => {
+          const v = field("deposit").value;
+          return (
+            amountProblem(v) ||
+            (cents(field("price").value) !== null &&
+            cents(v) > cents(field("price").value)
+              ? "The deposit is more than the price"
+              : "")
+          );
+        },
+        name: () => nameProblem(field("name").value),
+        address: () => (field("address").value.trim() ? "" : EMPTY),
+        dob: () => {
+          const el = $("dob");
+          if (el.validity.badInput) return "Please enter the full date";
+          return el.value ? dobProblem(el.value) : EMPTY;
+        },
+        phone: () => {
+          const v = field("phone").value;
+          if (!v.trim()) return EMPTY;
+          const n = phoneDigits(v).length;
+          return n === 10
+            ? ""
+            : "The phone number must have 10 digits, this one has " + n;
+        },
+        email: () => {
+          const el = field("email");
+          return el.validity.typeMismatch ||
+            (el.value && !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(el.value))
+            ? "Please enter an email like name@example.com"
+            : "";
+        },
+        may_contact: () => picked("may_contact"),
+      };
+      QUESTIONS.forEach((q, i) => {
+        CHECKS["q" + (i + 1)] = () => picked("q" + (i + 1));
+      });
+      Object.assign(CHECKS, {
+        idphoto: () => (shots.id ? "" : "ID photo is required"),
+        sig1: () =>
+          pads.sig1 && !pads.sig1.isEmpty()
+            ? ""
+            : "Customer signature is required",
+        guardian_name: () =>
+          isMinor ? nameProblem(field("guardian_name").value) : "",
+        guardian_id: () =>
+          isMinor && !shots.gid ? "Parent or guardian ID is required" : "",
+        birth_cert: () =>
+          isMinor && !shots.bc ? "Birth certificate is required" : "",
+        sig2: () =>
+          isMinor && !(pads.sig2 && !pads.sig2.isEmpty())
+            ? "Parent or guardian signature is required"
+            : "",
+      });
+
+      // likely typing mistakes in well-known email addresses; only a suggestion
+      const MAILS = [
+        "gmail.com",
+        "yahoo.com",
+        "hotmail.com",
+        "outlook.com",
+        "icloud.com",
+        "comcast.net",
+        "sbcglobal.net",
+      ];
+      const REAL_MAILS = ["mail.com", "ymail.com", "email.com"];
+      // one letter missing, added, changed, or two neighbours swapped
+      function oneSlip(a, b) {
+        if (Math.abs(a.length - b.length) > 1) return false;
+        let i = 0;
+        while (i < a.length && a[i] === b[i]) i++;
+        const x = a.slice(i),
+          y = b.slice(i);
+        return (
+          x.slice(1) === y ||
+          x === y.slice(1) ||
+          x.slice(1) === y.slice(1) ||
+          (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2))
+        );
+      }
+      function betterEmail(v) {
+        const at = v.lastIndexOf("@");
+        if (at < 1) return "";
+        const typed = v.slice(at + 1).toLowerCase();
+        const host = typed.replace(
+          /\.(con|cmo|ocm|comm|vom|xom|cim|cpm|coom|conm)$/,
+          ".com",
+        );
+        const known =
+          MAILS.includes(host) || REAL_MAILS.includes(host)
+            ? host
+            : MAILS.find((m) => oneSlip(host, m)) || host;
+        return known === typed ? "" : v.slice(0, at + 1) + known;
+      }
+      function ageTip() {
+        const a = $("age").value;
+        return a !== "" && (a < 13 || a > 100)
+          ? "The age is " + a + ". Please check that the date is right."
+          : "";
+      }
+
+      // the message under a field; the field turns red for an error
+      const box = (k) => {
+        const el = $(k) || field(k);
+        if (el instanceof RadioNodeList) return el[0].closest(".q");
+        return el.tagName === "CANVAS" ? el : el.closest("label");
+      };
+      function show(k, text, kind, fix) {
+        const b = box(k),
+          target = b.tagName === "LABEL" ? b.querySelector("input") : b,
+          id = "msg_" + k;
+        target.classList.toggle("bad", kind === "err" && !!text);
+        if (kind === "err" && text) target.setAttribute("aria-invalid", "true");
+        else target.removeAttribute("aria-invalid");
+        let p = $(id);
+        const sign = kind + text + (fix || "");
+        // the same message is left alone, so a button in it can still be tapped
+        if (p && p.dataset.sign === sign) return;
+        if (p) p.remove();
+        target.removeAttribute("aria-describedby");
+        if (!text) return;
+        p = document.createElement("p");
+        p.id = id;
+        p.className = kind === "err" ? "msg" : "msg tip";
+        p.dataset.sign = sign;
+        p.setAttribute("role", "alert");
+        p.textContent = text;
+        if (fix) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "Use " + fix;
+          btn.addEventListener("click", () => {
+            field(k).value = fix;
+            refresh();
+            saveDraft();
+          });
+          p.append(btn);
+        }
+        b.after(p);
+        target.setAttribute("aria-describedby", id);
+      }
+      // a field is only judged once the customer has left it, or after Submit
+      const judged = new Set();
+      function refresh() {
+        Object.keys(CHECKS).forEach((k) => {
+          const err = judged.has(k) ? CHECKS[k]() : "";
+          if (err) return show(k, err, "err");
+          if (hints[k]) return show(k, hints[k], "tip");
+          if (k === "dob") return show(k, ageTip(), "tip");
+          const better =
+            k === "email" && judged.has(k) ? betterEmail(field(k).value) : "";
+          show(k, better ? "Is this email right?" : "", "tip", better);
+        });
+        show("artist", hints.artist || "", "tip");
+      }
+      function clearMessages() {
+        judged.clear();
+        Object.keys(hints).forEach((k) => delete hints[k]);
+        lastPhone = "";
+        refresh();
+      }
+      $("f").addEventListener("change", (e) => {
+        const k = e.target.name || e.target.id;
+        if (["radio", "date"].includes(e.target.type) && CHECKS[k])
+          judged.add(k);
+        refresh();
+      });
+      $("f").addEventListener("focusout", (e) => {
+        const k = e.target.name;
+        if (!TIDY[k]) return;
+        // a short wait, so the page does not move under a finger that is tapping
+        setTimeout(() => {
+          if (document.activeElement === field(k)) return;
+          delete hints[k];
+          tidy(k);
+          setBalance();
+          if (field(k).value) judged.add(k);
+          refresh();
+          if (field(k).value) saveDraft();
+        }, 250);
+      });
+
+      function checkAll() {
+        Object.keys(TIDY).forEach(tidy);
+        Object.keys(hints).forEach((k) => delete hints[k]);
+        setBalance();
+        Object.keys(CHECKS).forEach((k) => judged.add(k));
+        refresh();
+        return Object.keys(CHECKS).filter((k) => CHECKS[k]());
+      }
+      function goTo(k) {
+        const b = box(k),
+          el = b.querySelector("input");
+        if (el && ["text", "tel", "email"].includes(el.type))
+          el.focus({ preventScroll: true });
+        else if (document.activeElement) document.activeElement.blur();
+        b.scrollIntoView({ block: "center" });
+      }
 
       // the same form sent again keeps its id, so the script does not save it twice
       let sentKey = "",
         sentId = "";
       function submissionId(data) {
-        const key = JSON.stringify(data);
+        // the dates are left out, so a retry after midnight is still the same form
+        const key = JSON.stringify({
+          ...data,
+          age: "",
+          sign_date: "",
+          guardian_date: "",
+        });
         if (key !== sentKey) {
           sentKey = key;
           sentId =
@@ -753,11 +1174,10 @@
           $(id).removeAttribute("src");
         });
         setMinor(false);
-        autoDate("sign_date");
         clearDraft();
         $("note").textContent = "";
         sentKey = sentId = "";
-        checkFields();
+        clearMessages();
       }
 
       function showLock(msg) {
@@ -771,7 +1191,6 @@
         $("lock").style.display = "none";
         $("f").style.display = "block";
         if (!pads.sig1) setupPad("sig1");
-        if (!$("sign_date").value) autoDate("sign_date");
         freshDates();
       }
 
@@ -815,20 +1234,16 @@
           btn = $("submitBtn");
         st.className = "";
         freshDates();
-        if (pads.sig1.isEmpty()) {
-          alert("Customer signature is required");
-          return;
-        }
-        if (!shots.id) {
-          alert("ID photo is required");
-          return;
-        }
-        if (isMinor && pads.sig2.isEmpty()) {
-          alert("Parent or guardian signature is required");
-          return;
-        }
-        if (isMinor && (!shots.gid || !shots.bc)) {
-          alert("Parent or guardian ID and the birth certificate are required");
+        const wrong = checkAll();
+        if (wrong.length) {
+          st.className = "err";
+          st.textContent =
+            wrong.length === 1
+              ? "NOT sent yet. 1 field needs fixing, it is marked in red."
+              : "NOT sent yet. " +
+                wrong.length +
+                " fields need fixing, they are marked in red.";
+          goTo(wrong[0]);
           return;
         }
         btn.disabled = true;
@@ -869,6 +1284,14 @@
           data.submission_id = submissionId(data);
           busy(true);
           const out = await call(data, 90000);
+          if (!out.ok && out.field && CHECKS[out.field]) {
+            busy(false);
+            st.className = "err";
+            st.textContent = "NOT saved. " + out.error;
+            show(out.field, out.error, "err");
+            goTo(out.field);
+            return;
+          }
           if (!out.ok) throw new Error(out.error || "save failed");
           lastPdf = out;
           resetForm();
