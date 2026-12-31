@@ -468,10 +468,9 @@ var RULES = (function () {
     address: function (d) {
       var v = digits(text(d.address));
       if (!v) return "Enter the address";
-      if (letters(v) < 2)
-        return "The street name is missing, write it like 123 Main St";
-      if (!/\d/.test(v))
-        return "The house number is missing, write it like 123 Main St";
+      // a city, an area or a ZIP code is enough: some customers do not give their home
+      if (letters(v) < 2 && !/^\d{5}(-\d{4})?$/.test(v))
+        return "Write at least the city or area, like Chesterfield";
       return v.length > 200 ? "The address is too long" : "";
     },
     dob: function (d, today) {
