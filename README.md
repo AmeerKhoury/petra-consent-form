@@ -5,6 +5,7 @@ Digital version of the studio's paper consent form, filled in on one iPad. Custo
 ```
 docs/          the website (published with GitHub Pages)
 apps-script/   Code.gs, the Google Apps Script that saves to Drive
+tests/         automatic checks of every field and of the whole way to Drive
 ```
 
 ## 1. Google side (use the studio owner's Google account)
@@ -40,6 +41,19 @@ GitHub Pages on the free plan needs a public repository. There are no secrets in
 2. Share, Add to Home Screen, and always open it from the icon.
 3. Optional: Settings, Accessibility, Guided Access, to lock the iPad on the form.
 4. Moving the site to a new address means typing the code again and re-adding the icon.
+
+## Changing the field rules
+
+The rules and their messages are in `docs/rules.js`. The same text stands at the end of `apps-script/Code.gs`, so the page and the script always agree: copy it there after every change, raise the number in `rules.js?v=` in `docs/index.html`, and deploy a new version of the script.
+
+Run the checks before publishing any change (Node 20 or newer). They use made-up data and a stand-in for Google, nothing is sent:
+
+```
+cd tests
+npm install
+npx playwright install chromium
+npm test
+```
 
 ## Test before going live
 
